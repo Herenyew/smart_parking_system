@@ -1,0 +1,33 @@
+FROM docker.io/library/node:22-bookworm-slim AS frontend-build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY index.html tsconfig.json vite.config.ts postcss.config.mjs ./
+COPY src/ src/
+COPY public/ public/
+COPY assets/ assets/
+RUN npm run build
+
+FROM docker.io/library/python:3.12-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    STATIC_DIST_DIR=/app/dist
+
+WORKDIR /app
+RUN groupadd --gid 10001 parking \
+    && useradd --uid 10001 --gid parking --no-create-home --home-dir /nonexistent parking \
+    && mkdir /data \
+    && chown parking:parking /data \
+    && chmod 0700 /data
+
+COPY server/requirements.txt server/requirements.txt
+RUN python -m pip install --no-cache-dir -r server/requirements.txt
+COPY --chown=root:root server/ server/
+COPY --from=frontend-build --chown=root:root /app/dist/ /app/dist/
+
+USER 10001:10001
+EXPOSE 10000
+STOPSIGNAL SIGTERM
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 2 --threads 4 --timeout 30 --graceful-timeout 30 --worker-tmp-dir /tmp --no-control-socket --error-logfile - --forwarded-allow-ips '' 'server.web:create_app()'"]

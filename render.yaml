@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: smart-parking-app
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      # Live preview/demo mode: seeds 8 simulated lots & allows public registration.
+      # For strict operator-only production mode, set APP_ENV=production, attach a
+      # persistent disk mounted at /data, set DATABASE_PATH=/data/parking.db, and
+      # provision inventory/accounts via `python -m server.ops` (see deploy/RENDER.md).
+      - key: APP_ENV
+        value: development
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_PATH
+        value: /tmp/parking.db
+      - key: STATIC_DIST_DIR
+        value: /app/dist
+    # Uncomment below on a paid Render plan (Starter+) for persistent SQLite storage:
+    # disk:
+    #   name: parking-data
+    #   mountPath: /data
+    #   sizeGB: 1

@@ -2,13 +2,15 @@
 
 import json
 import logging
+import os
 import sqlite3
 import uuid
 from contextlib import closing
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
-from flask import Flask, Response, g, request
+from flask import Flask, Response, g, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from server.common.db import check_ready, connect, initialize
@@ -59,6 +61,12 @@ def create_app(test_config=None):
         inventory_mode=inventory_mode,
     )
     app.extensions["parking"] = runtime
+    static_dir_env = (test_config or {}).get("STATIC_DIST_DIR") or os.environ.get(
+        "STATIC_DIST_DIR", ""
+    )
+    static_dir = Path(static_dir_env).resolve() if static_dir_env else None
+    if static_dir is not None and not (static_dir / "index.html").is_file():
+        static_dir = None
 
     def response(status, payload):
         return Response(
@@ -99,9 +107,10 @@ def create_app(test_config=None):
     @app.after_request
     def finish(result):
         request_id = getattr(g, "request_id", None) or uuid.uuid4().hex
+        if "Cache-Control" not in result.headers:
+            result.headers["Cache-Control"] = "no-store"
         result.headers.update(
             {
-                "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
                 "Referrer-Policy": "no-referrer",
@@ -165,6 +174,27 @@ def create_app(test_config=None):
         provide_automatic_options=False,
     )
     def dispatch(path):
+        if (
+            static_dir is not None
+            and request.method == "GET"
+            and request.path != "/health"
+            and request.path != "/api"
+            and not request.path.startswith("/api/")
+        ):
+            rel = path.lstrip("/")
+            if rel.startswith("assets/"):
+                asset = send_from_directory(static_dir, rel)
+                asset.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                return asset
+            if rel and (static_dir / rel).is_file():
+                resolved = (static_dir / rel).resolve()
+                if resolved.is_relative_to(static_dir):
+                    static_resp = send_from_directory(static_dir, rel)
+                    static_resp.headers["Cache-Control"] = "no-cache"
+                    return static_resp
+            index_resp = send_from_directory(static_dir, "index.html")
+            index_resp.headers["Cache-Control"] = "no-cache"
+            return index_resp
         query = parse_qs(
             request.query_string.decode("utf-8"),
             keep_blank_values=True,

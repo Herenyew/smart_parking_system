@@ -12,9 +12,11 @@ from server.common.constants import VALID_VEHICLE_TYPES
 from server.common.db import connect, initialize, transaction
 from server.common.errors import APIError
 from server.common.validation import one_of
+from server.config.settings import Settings
 from server.modules.health import get_config, get_health, get_ready
 from server.modules.lots import list_lots
 from server.service import ALL_ROUTES
+from server.web import create_app
 
 
 class SharedAndModuleUnitTests(unittest.TestCase):
@@ -84,3 +86,44 @@ class SharedAndModuleUnitTests(unittest.TestCase):
         self.assertIn(("POST", r"/api/reservations"), methods_and_patterns)
         self.assertIn(("GET", r"/api/notifications"), methods_and_patterns)
         self.assertIn(("PATCH", r"/api/profile"), methods_and_patterns)
+
+    def test_render_external_url_fallback_and_static_spa_serving(self):
+        settings = Settings.load(
+            {
+                "APP_ENV": "development",
+                "APP_ORIGIN": "",
+                "RENDER_EXTERNAL_URL": "https://smart-parking-app.onrender.com",
+            }
+        )
+        self.assertEqual(settings.app_origin, "https://smart-parking-app.onrender.com")
+        self.assertIn("smart-parking-app.onrender.com", settings.trusted_hosts)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            (dist / "assets").mkdir(parents=True)
+            (dist / "index.html").write_text("<!doctype html><html><body>SPA</body></html>")
+            (dist / "assets" / "app.js").write_text("console.log('ok');")
+            app = create_app(
+                {
+                    "APP_ENV": "development",
+                    "DATABASE_PATH": str(Path(tmp) / "render.db"),
+                    "APP_ORIGIN": "https://smart-parking-app.onrender.com",
+                    "STATIC_DIST_DIR": str(dist),
+                }
+            )
+            client = app.test_client()
+            spa = client.get("/parking-map", base_url="https://smart-parking-app.onrender.com")
+            self.assertEqual(spa.status_code, 200)
+            self.assertIn(b"SPA", spa.data)
+            self.assertEqual(spa.headers["Cache-Control"], "no-cache")
+
+            asset = client.get("/assets/app.js", base_url="https://smart-parking-app.onrender.com")
+            self.assertEqual(asset.status_code, 200)
+            self.assertIn("immutable", asset.headers["Cache-Control"])
+
+            missing = client.get("/assets/missing.js", base_url="https://smart-parking-app.onrender.com")
+            self.assertEqual(missing.status_code, 404)
+
+            health = client.get("/api/health", base_url="https://smart-parking-app.onrender.com")
+            self.assertEqual(health.status_code, 200)
+            self.assertEqual(health.get_json()["ok"], True)

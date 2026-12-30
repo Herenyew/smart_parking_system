@@ -133,7 +133,7 @@ class Settings:
         if env not in ("development", "production"):
             raise ValueError("APP_ENV must be development or production")
         production = env == "production"
-        origin = values.get("APP_ORIGIN", "")
+        origin = values.get("APP_ORIGIN") or values.get("RENDER_EXTERNAL_URL", "")
         if origin and not valid_origin(origin):
             raise ValueError(
                 "APP_ORIGIN must be an exact HTTP(S) origin without a path"

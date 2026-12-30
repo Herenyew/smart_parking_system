@@ -1,0 +1,10 @@
+.env*
+!.env.example
+# Operator inventory, account exports, and backups must stay outside source control.
+*.db
+*.db-*
+*.sqlite*
+*.csv
+inventory*.json
+accounts*.json
+backups/

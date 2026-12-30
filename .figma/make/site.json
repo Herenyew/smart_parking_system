@@ -1,0 +1,10 @@
+{
+  "description": "Manage parking notifications efficiently with features like marking all as read, ensuring users stay updated on their smart parking status.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

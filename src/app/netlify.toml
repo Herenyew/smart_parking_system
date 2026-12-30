@@ -1,0 +1,25 @@
+# Netlify configuration for UAEU Smart Parking App
+[build]
+  # Directory with build output (Figma Make auto-generates this)
+  publish = "dist"
+  
+  # Build command (if using npm/yarn build)
+  command = "npm run build"
+
+# Redirect all routes to index.html for client-side routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Environment variables (add these in Netlify dashboard)
+# VITE_GOOGLE_MAPS_API_KEY = "your-google-maps-api-key"
+
+# Headers for security
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-XSS-Protection = "1; mode=block"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

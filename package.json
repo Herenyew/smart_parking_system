@@ -7,7 +7,6 @@
     "dev": "vite --config vite.config.ts",
     "build": "vite build --config vite.config.ts",
     "preview": "vite preview --config vite.config.ts",
-    "dev:figma": "vite --config vite.figma.config.ts",
     "server": "python3 server/app.py",
     "test:api": ".venv/bin/python -m unittest discover -s server -t . -p 'test_*.py' -v",
     "typecheck": "tsc --noEmit",

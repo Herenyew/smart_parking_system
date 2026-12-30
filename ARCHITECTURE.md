@@ -253,10 +253,8 @@ flowchart TD
 | `ParkingGoogleMap` | `src/app/components/parking/ParkingGoogleMap.tsx` | Privacy-gated full-color Google Map with live GPS route & turn-by-turn link |
 | `useGeolocation` | `src/app/hooks/useGeolocation.ts` | Opt-in browser GPS `watchPosition` live location hook |
 | `geo.utils` (`haversineDistanceMeters`, `formatDistance`, `estimateTravelTimes`, `buildGoogleMapsEmbedUrl`, `buildGoogleMapsNavigationUrl`) | `src/app/utils/geo.utils.ts` | Pure geospatial distance, ETA & Google Maps URL helpers |
-| `ImageWithFallback` | `src/app/components/figma/ImageWithFallback.tsx` | Image renderer with graceful fallback |
-| `cn()` utility | `src/app/utils/cn.ts` (re-exported by `components/ui/utils.ts`) | `clsx` + `tailwind-merge` class combiner |
-| `useIsMobile()` hook | `src/app/hooks/useMobile.ts` (re-exported by `components/ui/use-mobile.ts`) | Mobile viewport media-query hook |
-| Radix/shadcn UI Primitives (46 components) | `src/app/components/ui/*.tsx` | `accordion`, `alert`, `alert-dialog`, `aspect-ratio`, `avatar`, `badge`, `breadcrumb`, `button`, `calendar`, `card`, `carousel`, `chart`, `checkbox`, `collapsible`, `command`, `context-menu`, `dialog`, `drawer`, `dropdown-menu`, `form`, `hover-card`, `input`, `input-otp`, `label`, `menubar`, `navigation-menu`, `pagination`, `popover`, `progress`, `radio-group`, `resizable`, `scroll-area`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `slider`, `sonner`, `switch`, `table`, `tabs`, `textarea`, `toggle`, `toggle-group`, `tooltip` |
+| `cn()` utility | `src/app/utils/cn.ts` | `clsx` + `tailwind-merge` class combiner |
+| `useIsMobile()` hook | `src/app/hooks/useMobile.ts` | Mobile viewport media-query hook |
 
 ### 5.3 Frontend Pages (Refactored)
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useInventoryDescription, useRuntimeConfig } from '@/config/runtimeConfig';
 import { ChevronRight, MapPin, Calendar, Clock } from 'lucide-react';
-import carImage from '../../../../assets/a854c88f61107d88a008dfea8db29cf5d402c789.png';
+import carImage from '../../../../assets/hero-car.png';
 
 export function WelcomePage({ onComplete }: { onComplete: () => void }) {
   const [currentSlide, setCurrentSlide] = useState(0);

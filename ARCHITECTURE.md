@@ -250,6 +250,9 @@ flowchart TD
 | Asset | Location | Responsibility |
 |---|---|---|
 | `BottomNavigation` | `src/app/components/layout/BottomNavigation.tsx` | Primary 4-tab mobile navigation bar |
+| `ParkingGoogleMap` | `src/app/components/parking/ParkingGoogleMap.tsx` | Privacy-gated full-color Google Map with live GPS route & turn-by-turn link |
+| `useGeolocation` | `src/app/hooks/useGeolocation.ts` | Opt-in browser GPS `watchPosition` live location hook |
+| `geo.utils` (`haversineDistanceMeters`, `formatDistance`, `estimateTravelTimes`, `buildGoogleMapsEmbedUrl`, `buildGoogleMapsNavigationUrl`) | `src/app/utils/geo.utils.ts` | Pure geospatial distance, ETA & Google Maps URL helpers |
 | `ImageWithFallback` | `src/app/components/figma/ImageWithFallback.tsx` | Image renderer with graceful fallback |
 | `cn()` utility | `src/app/utils/cn.ts` (re-exported by `components/ui/utils.ts`) | `clsx` + `tailwind-merge` class combiner |
 | `useIsMobile()` hook | `src/app/hooks/useMobile.ts` (re-exported by `components/ui/use-mobile.ts`) | Mobile viewport media-query hook |

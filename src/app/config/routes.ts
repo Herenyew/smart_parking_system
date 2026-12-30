@@ -1,0 +1,15 @@
+export const ROUTES = {
+  HOME: '/',
+  WELCOME: '/welcome',
+  LOGIN: '/login',
+  REGISTER: '/register',
+  PARKING_MAP: '/parking-map',
+  RESERVE: '/reserve',
+  CONFIRMATION: '/confirmation',
+  SESSIONS: '/sessions',
+  NOTIFICATIONS: '/notifications',
+  PROFILE: '/profile',
+  SETTINGS: '/settings',
+  ACCESS_PERMIT: '/access-permit',
+  PAYMENT_METHODS: '/payment-methods',
+} as const;

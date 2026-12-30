@@ -6,35 +6,21 @@ import os
 import secrets
 import sqlite3
 import uuid
+import sys
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-try:
-    from .config import valid_origin
-    from .service import (
-        COOKIE_NAME,
-        LOGIN_WINDOW,
-        MAX_BODY,
-        APIError,
-        APIService,
-        password_hash,
-        strict_json,
-    )
-    from .storage import connect, initialize
-except ImportError:
-    from config import valid_origin
-    from service import (
-        COOKIE_NAME,
-        LOGIN_WINDOW,
-        MAX_BODY,
-        APIError,
-        APIService,
-        password_hash,
-        strict_json,
-    )
-    from storage import connect, initialize
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from server.common.db import connect, initialize
+from server.common.errors import APIError
+from server.common.security import COOKIE_NAME, LOGIN_WINDOW, MAX_BODY, password_hash
+from server.common.validation import strict_json
+from server.config.settings import valid_origin
+from server.service import APIService
 
 logger = logging.getLogger(__name__)
 

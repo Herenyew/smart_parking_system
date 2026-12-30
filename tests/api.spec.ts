@@ -5,7 +5,7 @@ test('shared API validates paths, preserves typed errors and aborts, and limits 
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Welcome Back' })).toBeVisible();
   const result = await page.evaluate(async () => {
-    const source = '/src/app/api.ts';
+    const source = '/src/app/api/client.ts';
     const { api, ApiError, AUTH_EXPIRED_EVENT } = await import(source);
     const original = window.fetch;
     let calls = 0;
@@ -77,7 +77,7 @@ test('shared API has a 15-second timeout and never automatically retries', async
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   await page.evaluate(async () => {
-    const source = '/src/app/api.ts';
+    const source = '/src/app/api/client.ts';
     const { api } = await import(source);
     const original = window.fetch;
     const state = window as unknown as { apiResult: unknown; apiCalls: number };

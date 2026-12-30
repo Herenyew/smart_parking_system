@@ -1,109 +1,104 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect, useState, type ReactNode } from 'react';
-import { api, ApiError, AUTH_EXPIRED_EVENT, type User } from './api';
-import { readStorage, writeStorage } from './storage';
-import { setIntentAccount } from './idempotency';
-import { loadRuntimeConfig, RuntimeConfigContext, type RuntimeConfig } from './runtime-config';
-import { WelcomePage } from './components/WelcomePage';
-import { LoginPage } from './components/LoginPage';
-import { RegisterPage } from './components/RegisterPage';
-import { ParkingMapPage } from './components/ParkingMapPage';
-import { ReserveParkingPage } from './components/ReserveParkingPage';
-import { ReservationConfirmationPage } from './components/ReservationConfirmationPage';
-import { ParkingSessionsPage } from './components/ParkingSessionsPage';
-import { NotificationsPage } from './components/NotificationsPage';
-import { ProfilePage } from './components/ProfilePage';
-import { SettingsPage } from './components/SettingsPage';
-import { AccessPermitPage } from './components/AccessPermitPage';
-import { PaymentMethodsPage } from './components/PaymentMethodsPage';
+import type { ReactNode } from 'react';
+import { ROUTES } from '@/config/routes';
+import { RuntimeConfigContext } from '@/config/runtimeConfig';
+import { useAuth } from '@/hooks/useAuth';
+import { ErrorState } from '@/components/common/ErrorState';
+import { LoadingScreen } from '@/components/common/LoadingScreen';
+import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { WelcomePage } from '@/pages/Auth/WelcomePage';
+import { LoginPage } from '@/pages/Auth/LoginPage';
+import { RegisterPage } from '@/pages/Auth/RegisterPage';
+import { ParkingMapPage } from '@/pages/Parking/ParkingMapPage';
+import { ReserveParkingPage } from '@/pages/Parking/ReserveParkingPage';
+import { ReservationConfirmationPage } from '@/pages/Parking/ReservationConfirmationPage';
+import { ParkingSessionsPage } from '@/pages/Parking/ParkingSessionsPage';
+import { AccessPermitPage } from '@/pages/Parking/AccessPermitPage';
+import { NotificationsPage } from '@/pages/Notifications/NotificationsPage';
+import { ProfilePage } from '@/pages/Account/ProfilePage';
+import { SettingsPage } from '@/pages/Account/SettingsPage';
+import { PaymentMethodsPage } from '@/pages/Account/PaymentMethodsPage';
 
 function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [config, setConfig] = useState<RuntimeConfig | null>(null);
-  const [onboarded, setOnboarded] = useState(() => readStorage('localStorage', 'parking:onboarded') === 'true');
-  const [bootError, setBootError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const [sessionNotice, setSessionNotice] = useState('');
+  const {
+    user,
+    loading,
+    config,
+    onboarded,
+    bootError,
+    sessionNotice,
+    completeOnboarding,
+    onLogin,
+    logout,
+    retryBoot,
+  } = useAuth();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let booting = true;
-    let expired = false;
-    // Subscribe before /auth/me (and before protected children mount).
-    const onExpired = () => {
-      if (booting) return; // An anonymous boot is expected, not an expired session.
-      expired = true;
-      setUser(null);
-      setIntentAccount(null);
-      setSessionNotice('Your session has expired. Please sign in again to continue.');
-    };
-    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
-    setLoading(true);
-    setBootError('');
-    // Wait for both requests before leaving boot, including when one fails early.
-    // Only /auth/me 401 means anonymous; config failures must never enable registration.
-    Promise.allSettled([
-      loadRuntimeConfig(controller.signal),
-      api<{ user: User }>('/auth/me', { signal: controller.signal }),
-    ])
-      .then(([runtime, account]) => {
-        if (controller.signal.aborted || expired) return;
-        if (runtime.status === 'rejected') throw runtime.reason;
-        if (account.status === 'rejected' && !(account.reason instanceof ApiError && account.reason.status === 401)) throw account.reason;
-        const currentUser = account.status === 'fulfilled' ? account.value.user : null;
-        setConfig(runtime.value);
-        setIntentAccount(currentUser?.id ?? null);
-        setUser(currentUser);
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setBootError(error instanceof Error ? error.message : 'Unable to load your account or app configuration.');
-      })
-      .finally(() => { if (!controller.signal.aborted) { booting = false; setLoading(false); } });
-    return () => {
-      controller.abort();
-      window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
-    };
-  }, [attempt]);
+  const protect = (page: ReactNode) => (
+    <ProtectedRoute isAuthenticated={Boolean(user)}>{page}</ProtectedRoute>
+  );
 
-  const completeOnboarding = () => {
-    writeStorage('localStorage', 'parking:onboarded', 'true');
-    setOnboarded(true);
-  };
-  const onLogin = (user: User) => { completeOnboarding(); setIntentAccount(user.id); setSessionNotice(''); setUser(user); };
-  const logout = async () => { await api('/auth/logout', { method: 'POST' }); setIntentAccount(null); setUser(null); setSessionNotice(''); };
-  const protect = (page: ReactNode) => user ? page : <Navigate to="/login" replace />;
+  if (loading) return <LoadingScreen />;
+  if (bootError || !config) return <ErrorState message={bootError} onRetry={retryBoot} />;
 
-  if (loading) return <div className="min-h-screen bg-[#1a1d29] text-white p-8" role="status">Loading your account and app configuration…</div>;
-  if (bootError || !config) return <main className="min-h-screen bg-[#1a1d29] text-white p-8 flex flex-col items-center justify-center gap-4">
-    <h1 className="text-2xl font-bold">Unable to connect</h1>
-    <p role="alert">{bootError}</p>
-    <p className="text-gray-300">We could not load your account or app configuration. You have not been signed out.</p>
-    <button onClick={() => setAttempt((value) => value + 1)} className="bg-[#7a3a4a] rounded-xl px-6 py-3">Retry connection</button>
-  </main>;
   return (
     <RuntimeConfigContext.Provider value={config}>
       <div className="min-h-screen bg-[#1a1d29]">
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={user ? <Navigate to="/parking-map" replace /> : onboarded ? <Navigate to="/login" replace /> : <WelcomePage onComplete={completeOnboarding} />} />
-            <Route path="/login" element={user ? <Navigate to="/parking-map" replace /> : <LoginPage onLogin={onLogin} notice={sessionNotice} />} />
-            <Route path="/register" element={user ? <Navigate to="/parking-map" replace /> : <RegisterPage onLogin={onLogin} />} />
-            <Route path="/welcome" element={<WelcomePage onComplete={completeOnboarding} />} />
-            <Route path="/parking-map" element={protect(<ParkingMapPage />)} />
-            <Route path="/reserve" element={protect(<ReserveParkingPage />)} />
-            <Route path="/confirmation" element={protect(<ReservationConfirmationPage />)} />
-            <Route path="/sessions" element={protect(<ParkingSessionsPage />)} />
-            <Route path="/notifications" element={protect(<NotificationsPage />)} />
-            <Route path="/profile" element={protect(<ProfilePage onLogout={logout} />)} />
-            <Route path="/settings" element={protect(<SettingsPage />)} />
-            <Route path="/access-permit" element={protect(<AccessPermitPage />)} />
-            <Route path="/payment-methods" element={protect(<PaymentMethodsPage />)} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route
+              path={ROUTES.HOME}
+              element={
+                user ? (
+                  <Navigate to={ROUTES.PARKING_MAP} replace />
+                ) : onboarded ? (
+                  <Navigate to={ROUTES.LOGIN} replace />
+                ) : (
+                  <WelcomePage onComplete={completeOnboarding} />
+                )
+              }
+            />
+            <Route
+              path={ROUTES.LOGIN}
+              element={
+                user ? (
+                  <Navigate to={ROUTES.PARKING_MAP} replace />
+                ) : (
+                  <LoginPage onLogin={onLogin} notice={sessionNotice} />
+                )
+              }
+            />
+            <Route
+              path={ROUTES.REGISTER}
+              element={
+                user ? (
+                  <Navigate to={ROUTES.PARKING_MAP} replace />
+                ) : (
+                  <RegisterPage onLogin={onLogin} />
+                )
+              }
+            />
+            <Route
+              path={ROUTES.WELCOME}
+              element={<WelcomePage onComplete={completeOnboarding} />}
+            />
+            <Route path={ROUTES.PARKING_MAP} element={protect(<ParkingMapPage />)} />
+            <Route path={ROUTES.RESERVE} element={protect(<ReserveParkingPage />)} />
+            <Route
+              path={ROUTES.CONFIRMATION}
+              element={protect(<ReservationConfirmationPage />)}
+            />
+            <Route path={ROUTES.SESSIONS} element={protect(<ParkingSessionsPage />)} />
+            <Route path={ROUTES.NOTIFICATIONS} element={protect(<NotificationsPage />)} />
+            <Route path={ROUTES.PROFILE} element={protect(<ProfilePage onLogout={logout} />)} />
+            <Route path={ROUTES.SETTINGS} element={protect(<SettingsPage />)} />
+            <Route path={ROUTES.ACCESS_PERMIT} element={protect(<AccessPermitPage />)} />
+            <Route path={ROUTES.PAYMENT_METHODS} element={protect(<PaymentMethodsPage />)} />
+            <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
           </Routes>
         </BrowserRouter>
       </div>
     </RuntimeConfigContext.Provider>
   );
 }
+
 export default App;
